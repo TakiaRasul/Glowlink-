@@ -1,0 +1,86 @@
+-- Users table (extends Supabase auth)
+create table profiles (
+  id uuid references auth.users primary key,
+  email text,
+  role text check (role in ('buyer', 'retailer', 'admin')) default 'buyer',
+  full_name text,
+  avatar_url text,
+  created_at timestamp default now()
+);
+
+-- Retailer pages
+create table retailers (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references profiles(id),
+  page_name text unique not null,
+  description text,
+  trust_score float default 0,
+  total_reviews int default 0,
+  created_at timestamp default now()
+);
+
+-- Products
+create table products (
+  id uuid primary key default gen_random_uuid(),
+  retailer_id uuid references retailers(id),
+  name text not null,
+  brand text,
+  category text,
+  description text,
+  image_url text,
+  price decimal(10,2) not null,
+  platform_fee decimal(10,2),  -- 5% of price
+  authenticity_score int default 85, -- percentage
+  is_active boolean default true,
+  created_at timestamp default now()
+);
+
+-- Orders
+create table orders (
+  id uuid primary key default gen_random_uuid(),
+  buyer_id uuid references profiles(id),
+  product_id uuid references products(id),
+  retailer_id uuid references retailers(id),
+  quantity int default 1,
+  total_price decimal(10,2),
+  status text default 'placed',
+  created_at timestamp default now()
+);
+
+-- Cart
+create table cart_items (
+  id uuid primary key default gen_random_uuid(),
+  buyer_id uuid references profiles(id),
+  product_id uuid references products(id),
+  quantity int default 1,
+  added_at timestamp default now()
+);
+
+-- Reviews
+create table reviews (
+  id uuid primary key default gen_random_uuid(),
+  buyer_id uuid references profiles(id),
+  product_id uuid references products(id),
+  retailer_id uuid references retailers(id),
+  rating int check (rating between 1 and 5),
+  comment text,
+  created_at timestamp default now()
+);
+
+-- Notifications
+create table notifications (
+  id uuid primary key default gen_random_uuid(),
+  buyer_id uuid references profiles(id),
+  message text,
+  is_read boolean default false,
+  created_at timestamp default now()
+);
+
+-- Admin profits
+create table platform_profits (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid references products(id),
+  retailer_id uuid references retailers(id),
+  amount decimal(10,2),
+  created_at timestamp default now()
+);
